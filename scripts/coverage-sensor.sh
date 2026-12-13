@@ -162,6 +162,47 @@ analyze() {
   fi
 }
 
+# covered executableを1行1件で出力する。バンドル名はビルドシステムで異なる(#166):
+# swiftbuild(Swift 6.4のSwiftPMの既定)はテストターゲットごとに<ターゲット名>.xctest、
+# native(Swift 6.3まで。CIのmacos-26)は全ターゲットを<パッケージ名>PackageTests.xctestへまとめる。
+# 期待する名前はマニフェストのテストターゲットから導き、bin pathに残った削除済みターゲットの
+# 古いバンドルは拾わない。一部だけ揃う・どちらの形も無いならfail-closed(G-0013 決定8)。
+resolve_executables() {
+  local bin_dir=$1 manifest package_name targets
+  manifest=$(swift package --package-path "$package_path" dump-package) ||
+    fail "swift package dump-package が失敗した"
+  package_name=$(jq -er '.name' <<<"$manifest") ||
+    fail "dump-packageの出力からパッケージ名を読めない"
+  targets=$(jq -r '.targets[] | select(.type == "test") | .name' <<<"$manifest") ||
+    fail "dump-packageの出力からテストターゲットを読めない"
+  [[ -n $targets ]] || fail "テストターゲットが0件"
+
+  local -a bundles=() missing=()
+  local target
+  while IFS= read -r target; do
+    if [[ -d "$bin_dir/$target.xctest" ]]; then
+      bundles+=("$bin_dir/$target.xctest")
+    else
+      missing+=("$target")
+    fi
+  done <<<"$targets"
+
+  if [[ ${#bundles[@]} -eq 0 ]]; then
+    local native="$bin_dir/${package_name}PackageTests.xctest"
+    [[ -d $native ]] || fail "covered executableが存在しない: $bin_dir に $(tr '\n' ' ' <<<"$targets")の.xctestも ${package_name}PackageTests.xctest も無い"
+    bundles=("$native")
+  elif [[ ${#missing[@]} -ne 0 ]]; then
+    fail "テストバンドルの一部が存在しない: ${missing[*]}"
+  fi
+
+  local bundle executable
+  for bundle in "${bundles[@]}"; do
+    executable="$bundle/Contents/MacOS/$(basename "$bundle" .xctest)"
+    [[ -f $executable ]] || fail "covered executableが存在しない: $executable"
+    printf '%s\n' "$executable"
+  done
+}
+
 measure() {
   swift test --package-path "$package_path" --enable-code-coverage ||
     fail "swift test --enable-code-coverage が失敗した"
@@ -171,16 +212,24 @@ measure() {
     fail "swift build --show-bin-path が失敗した"
   [[ -n $bin_dir ]] || fail "swift build --show-bin-path の出力が空"
 
-  local executable="$bin_dir/MimizukuCorePackageTests.xctest/Contents/MacOS/MimizukuCorePackageTests"
+  local resolved
+  resolved=$(resolve_executables "$bin_dir") || exit 1
+  local -a executables=()
+  local line
+  while IFS= read -r line; do executables+=("$line"); done <<<"$resolved"
   local profdata="$bin_dir/codecov/default.profdata"
-  [[ -f $executable ]] || fail "covered executableが存在しない: $executable"
   [[ -f $profdata ]] || fail "profdataが存在しない: $profdata"
+
+  # 2件目以降のバイナリは-objectで渡す(llvm-covは複数バイナリのカバレッジを1つのexportへ併合する)。
+  local -a binaries=("${executables[0]}")
+  local i
+  for ((i = 1; i < ${#executables[@]}; i++)); do binaries+=("-object=${executables[i]}"); done
 
   local export_json
   export_json=$(mktemp "${TMPDIR:-/tmp}/coverage-export.XXXXXX")
   # 引数順は実測確定: executableが先でないとllvm-covは失敗する。--sourcesはADR決定1の
   # 字義とfiles節の限定のためで、functionsは絞られない(スコープ強制はanalyze側)。
-  if ! xcrun llvm-cov export -format=text "$executable" -instr-profile="$profdata" \
+  if ! xcrun llvm-cov export -format=text "${binaries[@]}" -instr-profile="$profdata" \
     --sources "$package_path/Sources/MimizukuCore" >"$export_json"; then
     rm -f -- "$export_json"
     fail "llvm-cov export が失敗した"

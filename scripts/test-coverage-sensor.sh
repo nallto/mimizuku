@@ -64,7 +64,7 @@ expect_ok() {
     exit 1
   }
   grep -Fq "$must_contain" <<<"$output" || {
-    echo "coverage sensor test failed: $name: 「$must_contain」が出力にない: $output" >&2
+    echo "coverage sensor test failed: $name: 「${must_contain}」が出力にない: $output" >&2
     exit 1
   }
   pass_count=$((pass_count + 1))
@@ -82,7 +82,7 @@ expect_ok_without() {
     exit 1
   }
   if grep -Fq "$must_not_contain" <<<"$output"; then
-    echo "coverage sensor test failed: $name: 「$must_not_contain」が出力に含まれてはならない: $output" >&2
+    echo "coverage sensor test failed: $name: 「${must_not_contain}」が出力に含まれてはならない: $output" >&2
     exit 1
   fi
   pass_count=$((pass_count + 1))
@@ -100,7 +100,7 @@ expect_fail() {
     exit 1
   }
   grep -Fq "$expected" <<<"$output" || {
-    echo "coverage sensor test failed: $name: 「$expected」がエラー出力にない: $output" >&2
+    echo "coverage sensor test failed: $name: 「${expected}」がエラー出力にない: $output" >&2
     exit 1
   }
   pass_count=$((pass_count + 1))
@@ -242,13 +242,32 @@ expect_fail "総region数0" "$export_zero_regions" "$ladder_empty" "総region数
 
 # --- measure: PATHスタブでfail-closedの伝播と成功経路argvを検証 ---
 stub_bin="$fixture_dir/stubbin"
-stub_artifacts="$fixture_dir/artifacts"
-mkdir -p "$stub_bin" "$stub_artifacts/MimizukuCorePackageTests.xctest/Contents/MacOS" \
-  "$stub_artifacts/codecov"
-touch "$stub_artifacts/MimizukuCorePackageTests.xctest/Contents/MacOS/MimizukuCorePackageTests" \
-  "$stub_artifacts/codecov/default.profdata"
+mkdir -p "$stub_bin"
 
-cat >"$stub_bin/swift" <<'EOF'
+# make_artifacts <dir> <bundle名...>: bin pathの合成。各.xctestに実行ファイルを置き、profdataも置く。
+make_artifacts() {
+  local dir=$1 name
+  shift
+  mkdir -p "$dir/codecov"
+  touch "$dir/codecov/default.profdata"
+  for name in "$@"; do
+    mkdir -p "$dir/$name.xctest/Contents/MacOS"
+    touch "$dir/$name.xctest/Contents/MacOS/$name"
+  done
+}
+
+# manifest_json <テストターゲット名...>: dump-packageの合成(本体ターゲット1件 + テストターゲット)。
+manifest_json() {
+  jq -cn '{name: "MimizukuCore",
+           targets: ([{name: "MimizukuCore", type: "regular"}] + ($ARGS.positional | map({name: ., type: "test"})))}' \
+    --args "$@"
+}
+
+stub_artifacts="$fixture_dir/artifacts"
+make_artifacts "$stub_artifacts" MimizukuCoreTests
+manifest_default=$(manifest_json MimizukuCoreTests)
+
+cat >"$stub_bin/swift" <<'STUB'
 #!/usr/bin/env bash
 case "${1:-}" in
   test) exit "${STUB_SWIFT_TEST_STATUS:-0}" ;;
@@ -256,10 +275,14 @@ case "${1:-}" in
     if [[ ${STUB_SWIFT_BUILD_STATUS:-0} -ne 0 ]]; then exit "$STUB_SWIFT_BUILD_STATUS"; fi
     echo "$STUB_BIN_DIR"
     ;;
+  package)
+    if [[ ${STUB_SWIFT_PACKAGE_STATUS:-0} -ne 0 ]]; then exit "$STUB_SWIFT_PACKAGE_STATUS"; fi
+    printf '%s\n' "$STUB_MANIFEST"
+    ;;
   *) exit 64 ;;
 esac
-EOF
-cat >"$stub_bin/xcrun" <<'EOF'
+STUB
+cat >"$stub_bin/xcrun" <<'STUB'
 #!/usr/bin/env bash
 case "${1:-}" in
   llvm-cov)
@@ -270,14 +293,16 @@ case "${1:-}" in
   swift-demangle) cat ;;
   *) exit 64 ;;
 esac
-EOF
+STUB
 chmod +x "$stub_bin/swift" "$stub_bin/xcrun"
 
 run_measure() {
+  rm -f -- "$fixture_dir/llvm-args.log"
   PATH="$stub_bin:$PATH" \
     COVERAGE_SENSOR_ROOT="$fx_root" \
     COVERAGE_SENSOR_WONTCOVER="$ladder_empty" \
     STUB_BIN_DIR="$stub_artifacts" \
+    STUB_MANIFEST="$manifest_default" \
     STUB_LLVM_LOG="$fixture_dir/llvm-args.log" \
     STUB_EXPORT_JSON="$export_base" \
     "$@" bash "$sensor" 2>&1
@@ -296,7 +321,33 @@ expect_measure_fail() {
     exit 1
   }
   grep -Fq "$expected" <<<"$output" || {
-    echo "coverage sensor test failed: $name: 「$expected」がない: $output" >&2
+    echo "coverage sensor test failed: $name: 「${expected}」がない: $output" >&2
+    exit 1
+  }
+  pass_count=$((pass_count + 1))
+}
+
+# expect_measure_argv <名前> <bin path> <llvm-covに渡るバイナリ部分> [env...]: 成功し、analyzeへ
+# JSONが渡り、llvm-covのargvが期待列と完全一致すること。
+expect_measure_argv() {
+  local name=$1 bin_dir=$2 binaries=$3
+  shift 3
+  local output status
+  set +e
+  output=$(run_measure env STUB_BIN_DIR="$bin_dir" "$@")
+  status=$?
+  set -e
+  [[ $status -eq 0 ]] || {
+    echo "coverage sensor test failed: $name: exit=$status output=$output" >&2
+    exit 1
+  }
+  grep -Fq "$scope/B.swift" <<<"$output" || {
+    echo "coverage sensor test failed: $name: analyzeへJSONが渡っていない: $output" >&2
+    exit 1
+  }
+  local expected_argv="llvm-cov export -format=text $binaries -instr-profile=$bin_dir/codecov/default.profdata --sources Packages/MimizukuCore/Sources/MimizukuCore"
+  grep -Fxq "$expected_argv" "$fixture_dir/llvm-args.log" || {
+    echo "coverage sensor test failed: $name: llvm-cov argvが期待列と一致しない: $(cat "$fixture_dir/llvm-args.log")" >&2
     exit 1
   }
   pass_count=$((pass_count + 1))
@@ -304,33 +355,44 @@ expect_measure_fail() {
 
 expect_measure_fail "measure: swift test失敗の伝播" "swift test --enable-code-coverage が失敗した" STUB_SWIFT_TEST_STATUS=1
 expect_measure_fail "measure: show-bin-path失敗の伝播" "swift build --show-bin-path が失敗した" STUB_SWIFT_BUILD_STATUS=1
+expect_measure_fail "measure: dump-package失敗の伝播" "swift package dump-package が失敗した" STUB_SWIFT_PACKAGE_STATUS=1
 expect_measure_fail "measure: llvm-cov失敗の伝播" "llvm-cov export が失敗した" STUB_LLVM_STATUS=1
+expect_measure_fail "measure: テストターゲット0件" "テストターゲットが0件" STUB_MANIFEST="$(manifest_json)"
 
 empty_dir="$fixture_dir/empty-artifacts"
 mkdir -p "$empty_dir"
-expect_measure_fail "measure: covered executable欠損" "covered executableが存在しない" STUB_BIN_DIR="$empty_dir"
+expect_measure_fail "measure: バンドルがどちらの形も無い" "covered executableが存在しない" STUB_BIN_DIR="$empty_dir"
+no_exe_dir="$fixture_dir/no-exe-artifacts"
+make_artifacts "$no_exe_dir"
+mkdir -p "$no_exe_dir/MimizukuCoreTests.xctest/Contents/MacOS"
+expect_measure_fail "measure: バンドル内の実行ファイル欠損" \
+  "covered executableが存在しない: $no_exe_dir/MimizukuCoreTests.xctest/Contents/MacOS/MimizukuCoreTests" \
+  STUB_BIN_DIR="$no_exe_dir"
+partial_dir="$fixture_dir/partial-artifacts"
+make_artifacts "$partial_dir" MimizukuCoreTests
+expect_measure_fail "measure: テストバンドルの一部だけ存在" "テストバンドルの一部が存在しない: OtherTests" \
+  STUB_BIN_DIR="$partial_dir" STUB_MANIFEST="$(manifest_json MimizukuCoreTests OtherTests)"
 no_prof_dir="$fixture_dir/no-prof-artifacts"
-mkdir -p "$no_prof_dir/MimizukuCorePackageTests.xctest/Contents/MacOS"
-touch "$no_prof_dir/MimizukuCorePackageTests.xctest/Contents/MacOS/MimizukuCorePackageTests"
+make_artifacts "$no_prof_dir" MimizukuCoreTests
+rm -- "$no_prof_dir/codecov/default.profdata"
 expect_measure_fail "measure: profdata欠損" "profdataが存在しない" STUB_BIN_DIR="$no_prof_dir"
 
-set +e
-output=$(run_measure env)
-status=$?
-set -e
-[[ $status -eq 0 ]] || {
-  echo "coverage sensor test failed: measure成功経路: exit=$status output=$output" >&2
-  exit 1
-}
-grep -Fq "$scope/B.swift" <<<"$output" || {
-  echo "coverage sensor test failed: measure成功経路: analyzeへJSONが渡っていない: $output" >&2
-  exit 1
-}
-expected_argv="llvm-cov export -format=text $stub_artifacts/MimizukuCorePackageTests.xctest/Contents/MacOS/MimizukuCorePackageTests -instr-profile=$stub_artifacts/codecov/default.profdata --sources Packages/MimizukuCore/Sources/MimizukuCore"
-grep -Fxq "$expected_argv" "$fixture_dir/llvm-args.log" || {
-  echo "coverage sensor test failed: measure成功経路: llvm-cov argvが期待列と一致しない: $(cat "$fixture_dir/llvm-args.log")" >&2
-  exit 1
-}
-pass_count=$((pass_count + 2))
+# swiftbuild形式(テストターゲットごとのバンドル)。
+expect_measure_argv "measure成功経路: swiftbuild形式" "$stub_artifacts" \
+  "$stub_artifacts/MimizukuCoreTests.xctest/Contents/MacOS/MimizukuCoreTests"
+
+# native形式(全ターゲットを1つにまとめた<パッケージ名>PackageTests)。CIのmacos-26はこちら。
+native_dir="$fixture_dir/native-artifacts"
+make_artifacts "$native_dir" MimizukuCorePackageTests
+expect_measure_argv "measure成功経路: native形式" "$native_dir" \
+  "$native_dir/MimizukuCorePackageTests.xctest/Contents/MacOS/MimizukuCorePackageTests"
+
+# 複数テストターゲットは2件目以降を-objectで渡す。マニフェストに無い古いバンドル(StaleTests)と、
+# swiftbuild形式が揃っているときのnative形式のバンドルは拾わない。
+multi_dir="$fixture_dir/multi-artifacts"
+make_artifacts "$multi_dir" MimizukuCoreTests OtherTests StaleTests MimizukuCorePackageTests
+expect_measure_argv "measure成功経路: 複数ターゲットと古いバンドル" "$multi_dir" \
+  "$multi_dir/MimizukuCoreTests.xctest/Contents/MacOS/MimizukuCoreTests -object=$multi_dir/OtherTests.xctest/Contents/MacOS/OtherTests" \
+  STUB_MANIFEST="$(manifest_json MimizukuCoreTests OtherTests)"
 
 echo "coverage sensor tests passed ($pass_count cases)"

@@ -294,7 +294,7 @@ Finder ドラッグ&ドロップ / ファイル選択で動画・音声をイン
 
 1. README(公開向け英語版): 要件(macOS 26 / Apple Silicon)、スクリーンショット付き権限ウォークスルー(新 3 ペイン UI ベース)、プライバシー声明(既定で全オンデバイス。クラウドオプトインを導入した場合は ADR-0010 の決定を反映)、既知の制約(diarization なし)、録音同意の免責。
 2. CONTRIBUTING + DCO、Issue テンプレート(バグ報告は `sw_vers`・音声デバイス・診断画面のスクリーンショットを要求)。
-3. 法務レビュー後に ADR-0002 を Accepted へ倒し、LICENSE を追加。
+3. ADR-0002 を Accepted へ倒し、LICENSE を追加。
 4. リリース workflow: タグ → ビルド → Developer ID 署名 → `notarytool` 提出 + staple → GitHub Release。未署名成果物を出荷しない(domain-pitfalls #4)。
 5. Homebrew cask。
 
@@ -327,7 +327,6 @@ Finder ドラッグ&ドロップ / ファイル選択で動画・音声をイン
 | Swift 6 での `AVAudioPCMBuffer` sendability | 必ず表面化 | ビルド摩擦 / 不安全な近道 | copy + `sending` で解決済(S1)、ファンアウトでも同方針(S2)、無言の `@unchecked` を禁止 |
 | ja-JP 文字起こし品質が期待未満 | 不明 | プロダクト価値 | S1 終了時に実会議音声で評価してから S2 へ |
 | 未署名 dev ビルドで TCC プロンプトが出ない | よくある罠 | デバッグ時間の浪費 | domain-pitfalls #4、診断画面で TCC 状態を明示(S4) |
-| 副業への雇用・IP 主張 | 不明 | 公開のブロック | ADR-0002 の残タスクが初回公開 push のゲート |
 | OS 更新で Speech/tap 挙動が壊れる | 中 | 全ユーザーに影響 | `macos-26` CI がコンパイル破壊を検知、README で既知良好 OS ビルドを明記 |
 | 長時間録音のファイルサイズ(PCM で GB 級) | 高 | ディスク圧迫 | D1 で圧縮形式 or 2 段変換を決定。保持設定(自動削除)を将来スライス候補に |
 | 波形描画パフォーマンス(3h 録音) | 高 | UI 応答性 | 録音中の逐次デシメーション + キャッシュ(D4)。受け入れに表示 1 秒以内を明記(S8) |

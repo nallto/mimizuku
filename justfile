@@ -12,7 +12,7 @@ default:
     @just --list
 
 # CI と同一の検証一式(完了報告の前提条件)。
-check: setup-check agent-config-check design-review-check coverage-sensor-check lint fmt-check test aec-diag-build
+check: setup-check agent-config-check design-review-check coverage-sensor-check pending-decisions-check lint fmt-check test aec-diag-build
 
 # プレースホルダ・未設定マーカーの残存を検査。
 setup-check:
@@ -31,6 +31,10 @@ design-review-check:
 # Swiftビルド不要の純ロジック検査。重い計測本体は `just coverage`(checkに含めない)。
 coverage-sensor-check:
     @bash scripts/test-coverage-sensor.sh
+
+# 判断待ちの集計(#173)をghスタブと使い捨てリポジトリで検証。実GitHubへは触れない。
+pending-decisions-check:
+    @bash scripts/test-pending-decisions.sh
 
 # カバレッジ計測 + sensor(G-0013)。未カバー一覧からwont-cover台帳の有効項目を引いた
 # sensor出力を表示し、ゼロなら set point reached。計測ビルドを伴うため重い。

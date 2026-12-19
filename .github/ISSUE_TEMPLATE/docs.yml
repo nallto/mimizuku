@@ -1,5 +1,5 @@
-name: 文書
-description: 文書だけを変える作業(スクリプトや設定も変えるなら「改善」を使う)
+name: docs
+description: 文書だけを変える作業(スクリプトや設定も変えるなら enhancement を使う)
 labels: ["type:docs"]
 body:
   - type: textarea

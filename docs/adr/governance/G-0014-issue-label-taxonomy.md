@@ -2,6 +2,7 @@
 
 - ステータス: Accepted
 - 日付: 2026-12-19
+- 改訂(2026-12-19): 決定2のタイプへ`type:question`を足し、7つから8つにした。Accepted にした当日で、この体系での運用が始まる前の利用者判断のため、新しい ADR を起こさず本文を直した(#177)。
 - 関連: #177(本 ADR の計画は設計レビューを初回と closure round 2回通し、人間裁定で承認。記録は #177 コメント)/ #174(ダッシュボード)/ #178(スライスと工程の見直し)/ G-0010 決定9(`needs-human`)
 
 ## Context(背景)
@@ -18,13 +19,13 @@ Issue のラベル、Issue タイトルの接頭辞、PR の type が、それ�
 ## Decision(決定)
 
 1. Issue のラベルを3つの軸に分ける。**タイプは必ず1つ、状態は0か1つ、それ以外は複数可**とする。
-2. タイプは`type:`の接頭辞を持つ7つ(feature / bug / enhancement / docs / decision / research / task)とする。**GitHub の Issue Types は使わない。**
+2. タイプは`type:`の接頭辞を持つ8つ(feature / bug / enhancement / docs / decision / research / question / task)とする。**GitHub の Issue Types は使わない。**
 3. 状態は`needs-human`、`closed:dropped`、`closed:duplicate`の3つとする。`closed:*`は GitHub の「閉じる理由」と重なるが、ラベルも持つ。**実績の集計からの除外はラベルで判定し、閉じる理由とはそろえなくてよい。**
 4. 保留、および着手前・進行中・完了は、ラベルにしない。
 5. `slice`は種類ではなく「実装計画に載っている」という所属を表す、それ以外のラベルとして残す。スライスの Issue のタイプは`type:feature`とする。この扱いは暫定で、スライス・タスクの切り方・工程の見直しは #178 で行う。
 6. 領域と実装計画の番号は、ラベルにせず Issue タイトルの接頭辞に置く。PR タイトルの書式(Conventional Commits)は Issue のタイトルに使わない。Issue のタイプと PR の type は別の軸である。
 7. ラベルの名前と色の正典は`scripts/setup-labels.sh`、意味と付け方の正典は`docs/development.md`の「Issueのラベルとタイトル」とする。本 ADR はラベルごとの意味の一覧を持たない。
-8. 従来のラベルは改名する: `bug` → `type:bug`、`enhancement` → `type:enhancement`、`documentation` → `type:docs`、`decision` → `type:decision`、`wontfix` → `closed:dropped`、`duplicate` → `closed:duplicate`。`invalid`と`question`は消す。G-0010 決定9 が`decision`と呼ぶラベルは`type:decision`である(G-0010 の決定の内容は変えない)。
+8. 従来のラベルは改名する: `bug` → `type:bug`、`enhancement` → `type:enhancement`、`documentation` → `type:docs`、`decision` → `type:decision`、`wontfix` → `closed:dropped`、`duplicate` → `closed:duplicate`。`invalid`と`question`は消す(質問は、新しい`type:question`で表す)。G-0010 決定9 が`decision`と呼ぶラベルは`type:decision`である(G-0010 の決定の内容は変えない)。
 
 ## Consequences(結果)
 

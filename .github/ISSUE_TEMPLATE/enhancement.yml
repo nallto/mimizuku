@@ -1,4 +1,4 @@
-name: 改善
+name: enhancement
 description: 既にあるものを良くする提案(機能・品質・性能・開発の仕組み)
 labels: ["type:enhancement"]
 body:

@@ -1,0 +1,15 @@
+name: question
+description: 質問。答えをもらえば終わるもの(調べて記録するなら research、選択肢を比べて決めるなら decision を使う)
+labels: ["type:question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: 知りたいこと
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 背景
+      description: なぜ知りたいか、すでに確かめたこと

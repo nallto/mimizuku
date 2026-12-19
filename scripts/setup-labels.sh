@@ -21,6 +21,7 @@ type:enhancement|008299|タイプ: 既にあるものを良くする(機能・�
 type:docs|1d8c21|タイプ: 文書だけを変える
 type:decision|5606e0|タイプ: 選択肢を比べて決め、ADR にする
 type:research|ffd400|タイプ: 障害以外の調査
+type:question|9bd500|タイプ: 質問。答えをもらえば終わるもの
 type:task|14d9a9|タイプ: リポジトリを変えずにこなす仕事
 needs-human|e25100|状態: 人の介在なしに進められない。AI は到達可能な限界まで進めてある
 closed:dropped|666666|状態: 取りやめて閉じた。実績の集計から外す

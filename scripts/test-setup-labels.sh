@@ -59,7 +59,7 @@ count=$(printf '%s\n' "$defined" | grep -c .)
 cases=$((cases + 1))
 [[ $(printf '%s\n' "$defined" | sort | uniq -d | grep -c . || true) -eq 0 ]] || fail "定義に同じ名前が2回ある"
 cases=$((cases + 1))
-for required in type:feature type:bug type:enhancement type:docs type:decision type:research type:task \
+for required in type:feature type:bug type:enhancement type:docs type:decision type:research type:question type:task \
   needs-human closed:dropped closed:duplicate slice; do
   printf '%s\n' "$defined" | grep -Fqx -- "$required" || fail "定義に $required が無い"
 done
@@ -118,7 +118,7 @@ run --unknown
 # config.yml はフォームではないので対象外。
 templates="$root/.github/ISSUE_TEMPLATE"
 for pair in bug:type:bug feature:type:feature enhancement:type:enhancement docs:type:docs \
-  decision:type:decision research:type:research task:type:task; do
+  decision:type:decision research:type:research question:type:question task:type:task; do
   cases=$((cases + 1))
   file="$templates/${pair%%:*}.yml"
   expected=${pair#*:}
@@ -128,10 +128,15 @@ for pair in bug:type:bug feature:type:feature enhancement:type:enhancement docs:
   fi
   actual=$(sed -n 's/^labels: *//p' "$file")
   [[ $actual == "[\"$expected\"]" ]] || fail "${file#"$root"/} の labels が [\"$expected\"] でない: $actual"
+  # フォームの名前は、付けるタイプのラベル名から接頭辞 type: を除いたもの(ファイル名と同じ)にする。
+  # 名前が2文字のフォーム(「改善」など)は GitHub の新規作成画面に出なかった(#177 の実測。原因の
+  # 公式な記載は確かめていない)。タイプ名と同じにすれば、短い名前にならない。
+  form_name=$(sed -n 's/^name: *//p' "$file")
+  [[ $form_name == "${expected#type:}" ]] || fail "${file#"$root"/} の name が ${expected#type:} でない: $form_name"
 done
 cases=$((cases + 1))
 extra=$(find "$templates" -name '*.yml' ! -name config.yml | wc -l | tr -d ' ')
-[[ $extra -eq 7 ]] || fail "Issue フォームが7つでない: $extra"
+[[ $extra -eq 8 ]] || fail "Issue フォームが8つでない: $extra"
 
 # --- 文書の一覧と定義の一致 ---------------------------------------------------
 # docs/development.md「Issueのラベルとタイトル」の表の1列目にあるラベル名が、定義と過不足なく一致する。

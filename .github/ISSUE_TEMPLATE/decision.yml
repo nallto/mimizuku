@@ -1,0 +1,23 @@
+name: 判断
+description: 選択肢を比べて決め、ADR に記録する
+labels: ["type:decision"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: 決めること
+      description: 何を、いつまでに、何のために決めるか
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: 選択肢
+      description: 候補と、それぞれの良い点・悪い点
+    validations:
+      required: true
+  - type: textarea
+    id: record
+    attributes:
+      label: 記録先
+      description: 起票する ADR の番号や、決定を反映する文書

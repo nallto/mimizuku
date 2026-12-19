@@ -221,7 +221,7 @@ reset_queue
 cat >"$work/prs.json" <<'EOF'
 [
   {"number": 10, "title": "通常", "url": "u10", "createdAt": "2026-12-01T00:00:00Z", "isDraft": false, "headRefName": "feat/1-x", "labels": [], "author": {"login": "a"}},
-  {"number": 11, "title": "draft", "url": "u11", "createdAt": "2026-12-01T00:00:00Z", "isDraft": true, "headRefName": "feat/2-x", "labels": [{"name": "enhancement"}], "author": {"login": "a"}},
+  {"number": 11, "title": "draft", "url": "u11", "createdAt": "2026-12-01T00:00:00Z", "isDraft": true, "headRefName": "feat/2-x", "labels": [{"name": "type:enhancement"}], "author": {"login": "a"}},
   {"number": 12, "title": "draft+人待ち", "url": "u12", "createdAt": "2026-12-11T12:00:00Z", "isDraft": true, "headRefName": "feat/3-x", "labels": [{"name": "needs-human"}], "author": {"login": "a"}},
   {"number": 85, "title": "release", "url": "u85", "createdAt": "2026-07-28T00:00:00Z", "isDraft": false, "headRefName": "release-please--branches--main", "labels": [{"name": "needs-human"}], "author": {"login": "app/github-actions"}}
 ]

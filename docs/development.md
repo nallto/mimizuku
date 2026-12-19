@@ -15,7 +15,7 @@ just check      # CI と同一の検証
 ## 検証の原則
 
 - **`just check` = CI。** ローカルで green なら CI も green(乖離したらバグとして直す)。CI はデプロイターゲット(ADR-0001)に合わせ `macos-26`(Apple Silicon)で実行する。
-- `just check` = `setup-check` + `agent-config-check` + `design-review-check` + `coverage-sensor-check` + `lint`(swiftlint) + `fmt-check`(swiftformat / Prettier) + `test`(MimizukuCore の swift test) + `aec-diag-build`。
+- `just check` = `setup-check` + `agent-config-check` + `design-review-check` + `coverage-sensor-check` + `pending-decisions-check` + `setup-labels-check` + `lint`(swiftlint) + `fmt-check`(swiftformat / Prettier) + `test`(MimizukuCore の swift test) + `aec-diag-build`。
 - **`just check` は純ロジックのみを検証する。** マイク / システム音声 / TCC / モデルアセットの挙動はホスト型ランナーで実行できない(domain-pitfalls #8)。それらは各スライスに記した手動テストで人間がローカル検証する。
 
 ## カバレッジ計測(sensor)
@@ -294,6 +294,63 @@ git worktree add \
 - **定期実行機構を持たないAgent(codex / github-copilot / 未登録)**: 作業セッションの開始時に`patrol` skillを手動で実行する(セッション開始時の報告キュー確認は`report-queue` skillの義務でもある)。
 - いずれの経路でも、巡回が守る境界は本節の許可・禁止表であり、登録方法によって変わらない。
 
+## Issueのラベルとタイトル
+
+Issue のラベルは「タイプ」「状態」「それ以外」の3つの軸に分ける。ラベルの意味と付け方の正典は本節、名前と色の正典は`scripts/setup-labels.sh`、理由は G-0014 とする。GitHub の Issue Types は使わない。
+
+### タイプ(必ず1つ)
+
+| ラベル             | 意味                                                   |
+| ------------------ | ------------------------------------------------------ |
+| `type:feature`     | 製品に新しい振る舞いを足す                             |
+| `type:bug`         | 意図と違う動きを直す。障害の調査を含む                 |
+| `type:enhancement` | 既にあるものを良くする(機能、品質、性能、開発の仕組み) |
+| `type:docs`        | 文書だけを変える                                       |
+| `type:decision`    | 選択肢を比べて決め、ADR にする                         |
+| `type:research`    | 障害以外の調査。結果を Issue に記録して終える          |
+| `type:task`        | リポジトリを変えずにこなす仕事(実機の調達など)         |
+
+迷いやすい境目は次のとおり決める。
+
+- main に無い振る舞いを足すなら`type:feature`、既にあるものを良くするなら`type:enhancement`。
+- 文書だけを変えるなら`type:docs`、スクリプトや設定も変えるなら`type:enhancement`。
+- 障害の原因を調べるなら`type:bug`、それ以外の調査は`type:research`。
+- 実装計画のスライスは、中身にかかわらず`type:feature`とし、`slice`も付ける。上の境目より、この規則を優先する(暫定。見直しは #178)。
+
+### 状態(0か1つ)
+
+| ラベル             | 意味                                                    |
+| ------------------ | ------------------------------------------------------- |
+| `needs-human`      | 人の介在なしに進められない(G-0010 決定9)。PR にも付ける |
+| `closed:dropped`   | 取りやめて閉じた                                        |
+| `closed:duplicate` | 重複で閉じた                                            |
+
+`closed:*`の付いた Issue は、実績の集計から外す。集計はラベルで判定するので、GitHub の「閉じる理由」(completed / not planned / duplicate)はラベルとそろっていなくてよい。保留、および着手前・進行中・完了は、ラベルにしない(状態のラベルを増やさない)。
+
+### それ以外(複数可)
+
+| ラベル                 | 意味                                       |
+| ---------------------- | ------------------------------------------ |
+| `slice`                | 実装計画のスライス(暫定。#178)             |
+| `help wanted`          | 手助けを求めている                         |
+| `good first issue`     | 初めての人が取り組みやすい                 |
+| `dependencies`         | 依存の更新。Dependabot が付ける            |
+| `github_actions`       | GitHub Actions の更新。Dependabot が付ける |
+| `autorelease: pending` | リリース待ち。release-please が付ける      |
+
+### 付ける時点
+
+- **起票時**: タイプを1つ付ける。画面から起票する場合は、タイプごとの Issue フォームが付ける。`gh issue create`では`--label`で指定する。
+- **進行中**: 人待ちになったら`needs-human`を付け、解消したら外す。作業の中身が変わってタイプが合わなくなったら、付け替える。
+- **クローズ時**: 取りやめは`closed:dropped`、重複は`closed:duplicate`を付ける(どちらか1つ。理由を変える時は付け替える)。GitHub の画面で「not planned」「duplicate」として閉じた場合も、ラベルを付ける。`needs-human`は外す。PR の`Closes #N`で自動的に閉じる Issue も同じで、`needs-human`が付いていれば、マージの前に外す。
+- **再オープン時**: `closed:*`を外す。
+
+### タイトル
+
+- 実装計画の番号(`S7:`、`D4:`、`AEC-2:`など)があれば、接頭辞に置く。無ければ、領域(`AEC:`、`Agent:`など)を置いてよい。
+- PR タイトルの書式(`docs:`、`chore:`、`feat(app):`など)は、Issue のタイトルに使わない。Issue の種類はタイプのラベルが表し、PR の種類は PR タイトルの type が表す。両者は別の軸である。
+- この規則より前に起票した Issue のタイトルは直さない。
+
 ## 判断待ちの一覧
 
 利用者の判断を待つ項目は、報告キュー・PR・Issue に散らばる。これを数える定義の正典は本節とし、`scripts/pending-decisions.sh`(JSON で出す)と`.agents/skills/decisions/SKILL.md`(1件ずつ問い合わせて処理する手順)はこの定義に従う(#173)。
@@ -302,7 +359,7 @@ git worktree add \
 | --- | --- | --- |
 | 報告キュー | `status`が`pending`と`reported`の項目。形式が壊れた項目も数える(黙って落とさない) | `.md`以外のファイル、サブディレクトリ |
 | PR | draft でない open PR、`needs-human`の付いた draft | `needs-human`の無い draft。release-please の PR(ラベルを問わない。「未リリースあり」として別に示す) |
-| Issue | `needs-human`の付いた open Issue | `decision`だけの Issue(タスクの種別を表すラベルであり、人待ちを表さない。G-0010 決定9) |
+| Issue | `needs-human`の付いた open Issue | `type:decision`だけの Issue(タスクの種別を表すラベルであり、人待ちを表さない。G-0010 決定9、G-0014) |
 
 - 経過日数は作成日時から数える。Issue に後から`needs-human`が付いた場合も作成日時のままなので、実際より長く待っているように見えることがある。
 - 取得できなかったデータ源(gh が無い・失敗した・出力の形が想定外、取得上限への到達、git の解決失敗、報告キューのディレクトリを列挙できない)は 0件として扱わず、不完全であることを示す。
@@ -317,6 +374,7 @@ git worktree add \
 - セットアップ後、各 action は commit SHA へピン留めを推奨(サプライチェーン対策)。`dependabot.yml` が github-actions を対象にするため、ピン留め後も更新 PR が出る。
 - gitleaks は個人リポジトリでは追加設定不要。Organization 配下では `GITLEAKS_LICENSE`シークレット(無償申請可)の設定が必要。
 - 任意の一度きりのハードニング: `bash scripts/setup-github.sh`(認証済み gh CLI が必要)でsquash のみ許可と main ルールセットを設定する。
+- ラベルの反映: `bash scripts/setup-labels.sh`(認証済み gh CLI が必要)で、定義にあるラベルを作り、色と説明文をそろえる。何度実行してもよい。`--dry-run`は実行予定だけを出す。改名と削除はしない(G-0014、「Issueのラベルとタイトル」)。
 
 ## 変更を main へ統合する
 

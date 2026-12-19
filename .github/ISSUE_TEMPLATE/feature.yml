@@ -1,5 +1,5 @@
-name: 機能追加
-description: 製品に新しい振る舞いを足す提案(既にあるものの改善は「改善」を使う)
+name: feature
+description: 製品に新しい振る舞いを足す提案(既にあるものの改善は enhancement を使う)
 labels: ["type:feature"]
 body:
   - type: textarea

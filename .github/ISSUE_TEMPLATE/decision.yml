@@ -1,4 +1,4 @@
-name: 判断
+name: decision
 description: 選択肢を比べて決め、ADR に記録する
 labels: ["type:decision"]
 body:

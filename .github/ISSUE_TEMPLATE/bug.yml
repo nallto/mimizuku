@@ -1,4 +1,4 @@
-name: バグ報告
+name: bug
 description: 期待と異なる動作の報告
 labels: ["type:bug"]
 body:

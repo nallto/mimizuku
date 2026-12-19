@@ -308,6 +308,7 @@ Issue のラベルは「タイプ」「状態」「それ以外」の3つの軸�
 | `type:docs`        | 文書だけを変える                                       |
 | `type:decision`    | 選択肢を比べて決め、ADR にする                         |
 | `type:research`    | 障害以外の調査。結果を Issue に記録して終える          |
+| `type:question`    | 質問。答えをもらえば終わるもの                         |
 | `type:task`        | リポジトリを変えずにこなす仕事(実機の調達など)         |
 
 迷いやすい境目は次のとおり決める。
@@ -315,6 +316,7 @@ Issue のラベルは「タイプ」「状態」「それ以外」の3つの軸�
 - main に無い振る舞いを足すなら`type:feature`、既にあるものを良くするなら`type:enhancement`。
 - 文書だけを変えるなら`type:docs`、スクリプトや設定も変えるなら`type:enhancement`。
 - 障害の原因を調べるなら`type:bug`、それ以外の調査は`type:research`。
+- 答えをもらえば終わるなら`type:question`、調べて結果を記録するなら`type:research`、選択肢を比べて決めて ADR に残すなら`type:decision`。
 - 実装計画のスライスは、中身にかかわらず`type:feature`とし、`slice`も付ける。上の境目より、この規則を優先する(暫定。見直しは #178)。
 
 ### 状態(0か1つ)

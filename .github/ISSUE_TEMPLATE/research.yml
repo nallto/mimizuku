@@ -1,5 +1,5 @@
-name: 調査
-description: 障害以外の調査。結果を Issue に記録して終える(障害の調査は「バグ報告」を使う)
+name: research
+description: 障害以外の調査。結果を Issue に記録して終える(障害の調査は bug を使う)
 labels: ["type:research"]
 body:
   - type: textarea

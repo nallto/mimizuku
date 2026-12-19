@@ -1,4 +1,4 @@
-name: タスク
+name: task
 description: リポジトリを変えずにこなす仕事(実機の調達、アカウントの手続きなど)
 labels: ["type:task"]
 body:

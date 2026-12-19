@@ -1,6 +1,6 @@
 name: バグ報告
 description: 期待と異なる動作の報告
-labels: ["bug"]
+labels: ["type:bug"]
 body:
   - type: textarea
     id: actual

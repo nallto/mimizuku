@@ -1,0 +1,21 @@
+name: タスク
+description: リポジトリを変えずにこなす仕事(実機の調達、アカウントの手続きなど)
+labels: ["type:task"]
+body:
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景
+      description: なぜ必要か、何の作業が待っているか
+    validations:
+      required: true
+  - type: textarea
+    id: todo
+    attributes:
+      label: やること
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 完了条件

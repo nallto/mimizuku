@@ -44,6 +44,7 @@
 | [G-0011](./governance/G-0011-human-only-release-pr-merge.md) | release-please PRのマージ実行は人間に限定する | Accepted |
 | [G-0012](./governance/G-0012-design-review.md) | 設計判断を含む変更に同系+異種reviewerの設計レビューを課す | Accepted |
 | [G-0013](./governance/G-0013-coverage-driven-improvement-loop.md) | テストカバレッジ駆動の改善ループを有限バックログ + CI floorで運用する | Accepted |
+| [G-0014](./governance/G-0014-issue-label-taxonomy.md) | Issueのラベルをタイプ・状態・それ以外の3軸に分ける | Accepted |
 
 ## 書き方
 

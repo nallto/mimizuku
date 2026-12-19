@@ -1,0 +1,22 @@
+name: 改善
+description: 既にあるものを良くする提案(機能・品質・性能・開発の仕組み)
+labels: ["type:enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 解決したい課題
+      description: いまの状態と、何が困るか
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 提案内容
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 完了条件
+      description: 何を満たせば完了か

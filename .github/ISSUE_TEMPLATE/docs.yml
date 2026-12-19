@@ -1,0 +1,17 @@
+name: 文書
+description: 文書だけを変える作業(スクリプトや設定も変えるなら「改善」を使う)
+labels: ["type:docs"]
+body:
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景
+      description: どの文書の、何が足りないか・ずれているか
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: 変更内容
+    validations:
+      required: true

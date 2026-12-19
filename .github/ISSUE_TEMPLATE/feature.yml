@@ -1,6 +1,6 @@
-name: 機能要望・改善提案
-description: 新機能または既存機能の改善の提案
-labels: ["enhancement"]
+name: 機能追加
+description: 製品に新しい振る舞いを足す提案(既にあるものの改善は「改善」を使う)
+labels: ["type:feature"]
 body:
   - type: textarea
     id: problem
